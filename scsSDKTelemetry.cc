@@ -1,6 +1,7 @@
 #define NODE_API_NO_EXTERNAL_BUFFERS_ALLOWED true
 #include <node_api.h>
 #include <string.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 #if defined(_WIN32)
@@ -65,9 +66,16 @@ napi_value GetBuffer(napi_env env, napi_callback_info info) {
     return nullptr;
   }
 #else // POSIX (Linux, macOS)
-  int fd = shm_open(sharedMemoryName, O_RDONLY, 0400);
+  // Using open() instead of shm_open() so that symlinks are followed,
+  // which is needed when the game runs inside a snap/container namespace.
+  char shmPath[512];
+  const char *namePtr = sharedMemoryName;
+  while (*namePtr == '/')
+    namePtr++; // strip leading slashes
+  snprintf(shmPath, sizeof(shmPath), "/dev/shm/%s", namePtr);
   free(sharedMemoryName);
 
+  int fd = open(shmPath, O_RDONLY);
   if (fd == -1) {
     napi_throw_error(env, NULL, "Failed to open POSIX shared memory");
     return nullptr;
