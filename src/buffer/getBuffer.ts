@@ -14,9 +14,10 @@ import { createConfig, type TSTConfig } from '../createConfig';
  * const bufferWithCustomConfig = getBuffer({ sharedMemoryName: '/CustomTelemetry' });
  * ```
  */
-export const getBuffer = function(config: TSTConfig = createConfig()): Buffer | null {
+export const getBuffer = function(config?: TSTConfig): Buffer | null {
+  const { sharedMemoryName } = { ...createConfig(), ...config };
   try {
-    const buffer = scsSDKTelemetry.getBuffer(config.sharedMemoryName);
+    const buffer = scsSDKTelemetry.getBuffer(sharedMemoryName);
     return buffer;
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
   } catch (err) {
